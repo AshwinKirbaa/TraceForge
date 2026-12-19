@@ -156,13 +156,13 @@ class Warehouse:
         self.db.register("qms_df", qms_df)
 
         self.db.execute("""
-            CREATE TABLE erp_lots AS SELECT * FROM erp_df;
-            CREATE TABLE operations AS
+            CREATE OR REPLACE TABLE erp_lots AS SELECT * FROM erp_df;
+            CREATE OR REPLACE TABLE operations AS
             SELECT m.*, e.lot AS source_lot, e.supplier, e.purity_pct
             FROM mes_df m
             LEFT JOIN erp_lots e ON m.normalized_lot = e.lot;
-            CREATE TABLE scada_measurements AS SELECT * FROM scada_df;
-            CREATE TABLE inspections AS SELECT * FROM qms_df;
+            CREATE OR REPLACE TABLE scada_measurements AS SELECT * FROM scada_df;
+            CREATE OR REPLACE TABLE inspections AS SELECT * FROM qms_df;
         """)
 
         # Compute contextual operation-level features in DuckDB (vectorized)
@@ -175,7 +175,7 @@ class Warehouse:
         self.db.register("limits_df", pl.DataFrame(limits_rows))
 
         self.db.execute("""
-            CREATE TABLE features AS
+            CREATE OR REPLACE TABLE features AS
             WITH joined AS (
                 SELECT
                     o.operation, o.batch, o.stage, o.grade, o.machine_id, o.recipe_id,

@@ -205,3 +205,56 @@ def test_invalid_api_inputs():
         assert client.post("/api/counterfactuals", json={"exposed_batches": ["B0000"], "intervention": "bad_op"}).status_code == 400
     finally:
         w.close()
+
+
+def test_e2e_frontend_apis_and_demo_workflow(tmp_path: Path):
+    db_file = tmp_path / "e2e.duckdb"
+    app = create_app(db_path=db_file)
+    with TestClient(app) as client:
+        assert client.get("/health").status_code == 200
+        assert client.get("/api/factory/overview").status_code == 200
+        analytics = client.get("/api/factory/analytics").json()
+        assert analytics["data_provenance"] == "observed_synthetic"
+        assert analytics["production_volume"]["total_batches"] == 63
+
+        # Demo scenarios & generation
+        scenarios = client.get("/api/demo/scenarios").json()["scenarios"]
+        assert any(s["id"] == "tool_wear" for s in scenarios)
+        gen = client.post("/api/demo/generate", json={"scenario": "tool_wear", "seed": 77, "batches": 40, "products_per_batch": 20})
+        assert gen.status_code == 200
+        assert gen.json()["scenario"] == "tool_wear"
+
+        # Run investigation on active demo
+        inv = client.post("/api/investigations", json={"batch": "B0000", "defect": "crack"})
+        assert inv.status_code == 200
+        inv_id = inv.json()["investigation_id"]
+        assert inv.json()["hypotheses"][0]["stage"] == "machining"
+
+        # Cytoscape lineage graph
+        lin = client.get(f"/api/investigations/{inv_id}/lineage").json()
+        assert lin["node_count"] > 0 and lin["edge_count"] > 0
+        assert any(n["data"]["is_suspected_root_cause"] for n in lin["nodes"])
+
+        # Sensor evidence & downsampling
+        op_id = inv.json()["hypotheses"][0]["operation"]
+        sens = client.get(f"/api/operations/{op_id}/sensors?limit=5&downsample=true").json()
+        assert sens["returned_points"] <= 5
+        assert sens["downsampled"] is True
+        assert sens["contextual_baseline"]["median"] is not None
+
+        # Impact & counterfactuals
+        exposed = inv.json()["hypotheses"][0]["exposed_batches"]
+        assert client.post("/api/impact", json={"exposed_batches": exposed, "defect": "crack"}).status_code == 200
+        cf = client.post("/api/counterfactuals", json={"exposed_batches": exposed, "intervention": "replace_machining_tool"}).json()
+        assert cf["synthetic"] is True
+
+        # Demo evaluation reveals ground truth
+        ev = client.get("/api/demo/evaluation").json()
+        assert ev["synthetic"] is True
+        assert "tool_wear" in ev["ground_truth"]["faults"]
+
+        # Benchmark endpoint
+        assert client.get("/api/benchmarks").status_code == 200
+
+        # Reset demo
+        assert client.post("/api/demo/reset").status_code == 200
