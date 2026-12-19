@@ -1,0 +1,11 @@
+duckdb
+polars
+pyarrow
+numpy
+scipy
+scikit-learn
+networkx
+fastapi
+uvicorn
+pytest
+httpx
