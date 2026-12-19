@@ -6,6 +6,6 @@ scipy
 scikit-learn
 networkx
 fastapi
-uvicorn
+uvicorn==0.34.0
 pytest
 httpx

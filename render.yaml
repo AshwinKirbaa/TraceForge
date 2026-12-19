@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: traceforge-backend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: TRACEFORGE_CORS_ORIGINS
+        value: "*"
+      - key: TRACEFORGE_DB_PATH
+        value: "/tmp/traceforge.duckdb"

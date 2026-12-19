@@ -6,7 +6,18 @@ Interactive Docs: `http://localhost:8000/docs`
 
 ## CORS & Proxy Configuration
 - Backend enables CORS via `TRACEFORGE_CORS_ORIGINS` (defaults to `*` for local development).
-- For Vite/Next.js dev servers, proxy `/api` and `/health` to `http://localhost:8000` or set `VITE_API_BASE_URL=http://localhost:8000`.
+- Frontend environment variables:
+  - Local: `VITE_API_BASE_URL=http://localhost:8000`
+  - Deployed: `VITE_API_BASE_URL=<actual deployed backend URL>`
+- Vite local dev proxy (`vite.config.ts`):
+```ts
+server: {
+  proxy: {
+    "/api": "http://localhost:8000",
+    "/health": "http://localhost:8000",
+  },
+}
+```
 
 ## Error Format
 All `4xx` errors return JSON:
