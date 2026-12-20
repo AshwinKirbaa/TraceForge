@@ -18,7 +18,7 @@ For Render/Railway native Python deployment (without Docker):
 - **Note**: The Render free-tier Blueprint (`render.yaml`) uses temporary DuckDB storage (`/tmp/traceforge.duckdb`); investigations reset on free-tier container spin-down unless a paid persistent disk is attached.
 
 ## Docker Build & Local Container Run
-Measured image size: `1.21GB` (`python:3.11-slim` + DuckDB, Polars, PyArrow, SciPy, scikit-learn, FastAPI).
+Image size depends on dependency versions and architecture; measure the image produced by your build. No audited image-size artifact is available.
 
 ```bash
 docker build -t traceforge-backend .
@@ -49,3 +49,10 @@ curl http://localhost:8000/health
   - Mount a persistent disk at `/app/data` and set `TRACEFORGE_DB_PATH=/app/data/traceforge.duckdb`.
   - Keep `--workers 1` (already configured in `Dockerfile`) for single-process DuckDB write safety.
   - Configure health check path `/health`.
+
+
+## Frontend
+
+The FastAPI service now serves the 17-page frontend at `/` after registering API routes. Docker includes `frontend/`; native Python deployments serve it from the checked-out repository. Open the service origin in a browser. The default API base is the same origin. Operational values remain empty if API requests fail.
+
+Login/register are explicitly local profile demonstrations, not production authentication. Do not expose private production records without adding real authentication and authorization.

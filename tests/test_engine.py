@@ -258,3 +258,20 @@ def test_e2e_frontend_apis_and_demo_workflow(tmp_path: Path):
 
         # Reset demo
         assert client.post("/api/demo/reset").status_code == 200
+
+
+
+def test_frontend_pages_and_assets_share_api_origin():
+    """The static mount must serve every page without shadowing API routes."""
+    frontend = Path(__file__).resolve().parents[1] / "frontend"
+    with TestClient(create_app()) as client:
+        assert client.get("/health").json()["status"] == "ok"
+        assert "total_batches" in client.get("/api/factory/overview").json()
+        for page in frontend.glob("*.html"):
+            response = client.get("/" + page.name)
+            assert response.status_code == 200, page.name
+            assert 'id="app"' in response.text
+        assert client.get("/").status_code == 200
+        assert client.get("/assets/app.js").status_code == 200
+        assert client.get("/assets/styles.css").status_code == 200
+        assert "TRACEFORGE_BENCHMARKS" in client.get("/assets/benchmark-data.js").text

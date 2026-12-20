@@ -10,6 +10,7 @@ import uuid
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .simulation import generate
@@ -370,7 +371,13 @@ def create_app(warehouse: Warehouse | None = None, db_path: str | Path | None = 
             "ground_truth": app.state.active_factory.truth,
         }
 
+    # API routes are registered first; the buildless frontend shares their origin.
+    frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
+    if (frontend_dir / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
+
     return app
 
 
 app = create_app()
+
